@@ -2,9 +2,10 @@ name: mentions
 
 # 每天巡检 Reddit / HN / Lobsters / dev.to 上提到合同痛点的帖子，推到飞书群。
 # 鉴权用的是站点派生 token，只能读取聚合结果，不含用户数据。
+#
+# 2026-11-28 暂停定时：站点维护暂停中，没人消费这张卡。
+# 想恢复：把下面 schedule 两行加回来；想手动跑一次：Actions → mentions → Run workflow。
 on:
-  schedule:
-    - cron: "10 1 * * *"   # 01:10 UTC = 09:10 北京时间
   workflow_dispatch:
 
 jobs:

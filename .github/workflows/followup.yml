@@ -2,6 +2,10 @@ name: followup
 
 # 每天调用一次跟进接口：给 7 天前检查过合同、还没回来的用户发一封提醒。
 # token 由站点 SESSION_SECRET 派生，只能触发提醒与读取聚合统计，不含个人信息。
+#
+# 2026-11-29：TidyContracts 已从 Render 迁到 Cloudflare Worker（route）。
+# 原地址 tidycontracts.onrender.com 返回 404，但旧脚本用 `|| echo` 吞错，
+# workflow 仍显示绿色 → 提醒/跟进邮件静默停发。现在改打 CF 域名，并让失败可见。
 on:
   schedule:
     - cron: "20 2 * * *"   # 02:20 UTC = 10:20 北京时间
@@ -14,10 +18,14 @@ jobs:
     steps:
       - name: Trigger contract expiry reminders
         run: |
-          curb=$(curl -sS --max-time 120 "https://tidycontracts.onrender.com/api/cron/reminders?key=bde4dd4c878a324abde46da6d53dddce" || echo "{"ok":false}")
-          echo "$curb" | head -c 1200
+          set -euo pipefail
+          resp=$(curl -fsS --max-time 120 "https://tidycontracts.com/api/cron/reminders?key=bde4dd4c878a324abde46da6d53dddce")
+          echo "$resp" | head -c 1200
+          echo "$resp" | grep -q '"ok":true'
 
       - name: Trigger follow-up emails
         run: |
-          resp=$(curl -sS --max-time 120 "https://tidycontracts.onrender.com/api/cron/followup?key=bde4dd4c878a324abde46da6d53dddce" || echo '{"ok":false}')
+          set -euo pipefail
+          resp=$(curl -fsS --max-time 120 "https://tidycontracts.com/api/cron/followup?key=bde4dd4c878a324abde46da6d53dddce")
           echo "$resp" | head -c 1200
+          echo "$resp" | grep -q '"ok":true'
